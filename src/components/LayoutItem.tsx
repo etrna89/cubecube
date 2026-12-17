@@ -6,6 +6,7 @@ interface LayoutItemProps {
   label: string
   box: LayoutBox
   editing: boolean
+  positioned: boolean
   onChange: (box: LayoutBox) => void
   children: ReactNode
 }
@@ -17,7 +18,7 @@ interface PointerOrigin {
   mode: 'move' | 'resize'
 }
 
-export function LayoutItem({ id, label, box, editing, onChange, children }: LayoutItemProps) {
+export function LayoutItem({ id, label, box, editing, positioned, onChange, children }: LayoutItemProps) {
   const itemRef = useRef<HTMLDivElement>(null)
   const pointerOriginRef = useRef<PointerOrigin | null>(null)
 
@@ -64,7 +65,7 @@ export function LayoutItem({ id, label, box, editing, onChange, children }: Layo
     <div
       ref={itemRef}
       className={`layout-item layout-item--${id}${editing ? ' is-editing' : ''}`}
-      style={editing ? {
+      style={positioned ? {
         left: `${box.x}%`,
         top: `${box.y}%`,
         width: `${box.width}%`,

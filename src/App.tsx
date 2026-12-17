@@ -6,7 +6,15 @@ import { SolveList } from './components/SolveList'
 import { StatsPanel } from './components/StatsPanel'
 import { Timer } from './components/Timer'
 import { formatTime, getAverage, getPersonalBest } from './lib/solves'
-import { defaultLayout, readLayout, saveLayout, type Layout, type LayoutBox, type LayoutWidgetId } from './lib/layout'
+import {
+  defaultLayout,
+  readLayout,
+  readLayoutCustomized,
+  saveLayout,
+  type Layout,
+  type LayoutBox,
+  type LayoutWidgetId,
+} from './lib/layout'
 import { LayoutItem } from './components/LayoutItem'
 import type { AccentColor, ThemeMode } from './components/DiscordSettings'
 import { getScramble } from './lib/scrambles'
@@ -99,7 +107,9 @@ function App() {
   const [timerRunning, setTimerRunning] = useState(false)
   const [theme, setTheme] = useState<ThemeMode>(readTheme)
   const [accent, setAccent] = useState<AccentColor>(readAccent)
-  const [layout, setLayout] = useState<Layout>(readLayout)
+  const [initialLayout] = useState(readLayout)
+  const [layout, setLayout] = useState(initialLayout)
+  const [layoutCustomized, setLayoutCustomized] = useState(() => readLayoutCustomized(initialLayout))
   const [layoutEditing, setLayoutEditing] = useState(false)
   const [toast, setToast] = useState('')
 
@@ -164,8 +174,8 @@ function App() {
   }, [accent])
 
   useEffect(() => {
-    saveLayout(layout)
-  }, [layout])
+    saveLayout(layout, layoutCustomized)
+  }, [layout, layoutCustomized])
 
   useEffect(() => {
     if (!toast) return
@@ -272,9 +282,9 @@ function App() {
         </div>
       </header>
 
-      <main className={`workspace${layoutEditing ? ' workspace--custom-layout' : ''}`}>
+      <main className={`workspace${layoutEditing || layoutCustomized ? ' workspace--custom-layout' : ''}`}>
         <section className="practice-area">
-          <LayoutItem id="scramble" label="Scramble" box={layout.scramble} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'scramble', box)}>
+          <LayoutItem id="scramble" label="Scramble" box={layout.scramble} editing={layoutEditing} positioned={layoutEditing || layoutCustomized} onChange={(box) => updateLayout(setLayout, setLayoutCustomized, 'scramble', box)}>
             <ScrambleDisplay
               event={event}
               scramble={scramble}
@@ -287,11 +297,11 @@ function App() {
             />
           </LayoutItem>
 
-          <LayoutItem id="stats" label="Stats" box={layout.stats} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'stats', box)}>
+          <LayoutItem id="stats" label="Stats" box={layout.stats} editing={layoutEditing} positioned={layoutEditing || layoutCustomized} onChange={(box) => updateLayout(setLayout, setLayoutCustomized, 'stats', box)}>
             <StatsPanel ao5={currentAo5} ao12={currentAo12} personalBest={personalBest} />
           </LayoutItem>
 
-          <LayoutItem id="timer" label="Timer" box={layout.timer} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'timer', box)}>
+          <LayoutItem id="timer" label="Timer" box={layout.timer} editing={layoutEditing} positioned={layoutEditing || layoutCustomized} onChange={(box) => updateLayout(setLayout, setLayoutCustomized, 'timer', box)}>
             <div className="timer-module">
               <Timer onSolve={handleSolve} onRunningChange={setTimerRunning} disabled={settingsOpen || layoutEditing} />
               <div className="keyboard-hint">
@@ -303,7 +313,7 @@ function App() {
           </LayoutItem>
         </section>
 
-        <LayoutItem id="solves" label="Solves" box={layout.solves} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'solves', box)}>
+        <LayoutItem id="solves" label="Solves" box={layout.solves} editing={layoutEditing} positioned={layoutEditing || layoutCustomized} onChange={(box) => updateLayout(setLayout, setLayoutCustomized, 'solves', box)}>
           <aside className="session-panel">
             <SolveList
               solves={solves}
@@ -321,10 +331,24 @@ function App() {
               <LayoutDashboard size={16} />
               <span><strong>Layout editor</strong><small>Drag panels to move · resize from the corner</small></span>
             </div>
-            <button type="button" className="layout-toolbar-reset" onClick={() => setLayout(defaultLayout)}>
+            <button
+              type="button"
+              className="layout-toolbar-reset"
+              onClick={() => {
+                setLayout(defaultLayout)
+                setLayoutCustomized(false)
+              }}
+            >
               Reset layout
             </button>
-            <button type="button" className="save-button" onClick={() => setLayoutEditing(false)}>
+            <button
+              type="button"
+              className="save-button"
+              onClick={() => {
+                saveLayout(layout, layoutCustomized)
+                setLayoutEditing(false)
+              }}
+            >
               <Check size={14} /> Done
             </button>
           </div>
@@ -365,10 +389,12 @@ function App() {
 
 function updateLayout(
   setLayout: Dispatch<SetStateAction<Layout>>,
+  setLayoutCustomized: Dispatch<SetStateAction<boolean>>,
   id: LayoutWidgetId,
   box: LayoutBox,
 ) {
   setLayout((current) => ({ ...current, [id]: box }))
+  setLayoutCustomized(true)
 }
 
 async function sendSolveToDiscord(

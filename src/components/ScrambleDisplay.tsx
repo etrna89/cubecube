@@ -50,7 +50,7 @@ export function ScrambleDisplay({ event, scramble, error, onNewScramble }: Scram
   }, [event, imageKey, scramble])
 
   return (
-    <section className="scramble-card" aria-label="Current scramble">
+    <section className={`scramble-card${showImage ? ' has-preview' : ''}`} aria-label="Current scramble">
       <div className="scramble-heading">
         <div className="section-eyebrow"><Shuffle size={13} /> CURRENT SCRAMBLE</div>
         <span className="scramble-event">{eventLabels[event]}</span>

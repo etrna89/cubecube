@@ -251,8 +251,48 @@ button {
   animation: modal-in 150ms ease-out;
 }
 
+.scramble-card.has-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 35%);
+  grid-template-areas:
+    "heading preview"
+    "algorithm preview"
+    "actions preview";
+  align-items: center;
+  column-gap: clamp(14px, 2vw, 28px);
+  min-height: 205px;
+  padding-bottom: 14px;
+}
+
+.scramble-card.has-preview .scramble-heading {
+  grid-area: heading;
+  align-self: end;
+}
+
+.scramble-card.has-preview .scramble-text {
+  grid-area: algorithm;
+  align-self: center;
+  min-height: 0;
+  margin: 12px 0;
+}
+
+.scramble-card.has-preview .scramble-actions {
+  grid-area: actions;
+  align-self: start;
+}
+
+.scramble-card.has-preview .scramble-preview {
+  grid-area: preview;
+  justify-self: end;
+  align-self: center;
+  width: 100%;
+  max-width: 396px;
+  margin: 0;
+}
+
 .scramble-preview img {
-  width: min(396px, 100%);
+  width: 100%;
+  max-height: 100%;
   height: auto;
   display: block;
 }
@@ -1483,6 +1523,12 @@ button {
     min-height: 146px;
     padding-right: 1px;
     padding-left: 1px;
+  }
+
+  .scramble-card.has-preview {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 35%);
+    column-gap: 12px;
+    min-height: 170px;
   }
 
   .scramble-text {

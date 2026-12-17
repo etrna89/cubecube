@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Moon, Settings2, Sun, Timer as TimerIcon, Zap } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { Check, LayoutDashboard, Moon, Settings2, Sun, Timer as TimerIcon, Zap } from 'lucide-react'
 import { DiscordSettings, type DiscordPreferences } from './components/DiscordSettings'
 import { ScrambleDisplay } from './components/ScrambleDisplay'
 import { SolveList } from './components/SolveList'
 import { StatsPanel } from './components/StatsPanel'
 import { Timer } from './components/Timer'
 import { formatTime, getAverage, getPersonalBest } from './lib/solves'
+import { defaultLayout, readLayout, saveLayout, type Layout, type LayoutBox, type LayoutWidgetId } from './lib/layout'
+import { LayoutItem } from './components/LayoutItem'
+import type { AccentColor, ThemeMode } from './components/DiscordSettings'
 import { getScramble } from './lib/scrambles'
 import type { EventId, Penalty, Solve } from './types'
 import './App.css'
@@ -13,16 +16,26 @@ import './App.css'
 const SOLVES_KEY = 'cubecube.solves'
 const SETTINGS_KEY = 'cubecube.discord'
 const THEME_KEY = 'cubecube.theme'
+const ACCENT_KEY = 'cubecube.accent'
 
 const defaultPreferences: DiscordPreferences = { webhookUrl: '', autoSend: false }
-type Theme = 'dark' | 'light'
 
-function readTheme(): Theme {
+function readTheme(): ThemeMode {
   try {
     return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'
   } catch (error) {
     console.error('Unable to read saved color theme.', error)
     return 'dark'
+  }
+}
+
+function readAccent(): AccentColor {
+  try {
+    const accent = localStorage.getItem(ACCENT_KEY)
+    return accent === 'violet' || accent === 'blue' || accent === 'rose' ? accent : 'lime'
+  } catch (error) {
+    console.error('Unable to read saved accent color.', error)
+    return 'lime'
   }
 }
 
@@ -84,7 +97,10 @@ function App() {
   const [preferences, setPreferences] = useState(readPreferences)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [timerRunning, setTimerRunning] = useState(false)
-  const [theme, setTheme] = useState<Theme>(readTheme)
+  const [theme, setTheme] = useState<ThemeMode>(readTheme)
+  const [accent, setAccent] = useState<AccentColor>(readAccent)
+  const [layout, setLayout] = useState<Layout>(readLayout)
+  const [layoutEditing, setLayoutEditing] = useState(false)
   const [toast, setToast] = useState('')
 
   const eventSolves = useMemo(() => solves.filter((solve) => solve.event === event), [event, solves])
@@ -137,6 +153,19 @@ function App() {
       console.error('Unable to save color theme preference.', error)
     }
   }, [theme])
+
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent
+    try {
+      localStorage.setItem(ACCENT_KEY, accent)
+    } catch (error) {
+      console.error('Unable to save accent color preference.', error)
+    }
+  }, [accent])
+
+  useEffect(() => {
+    saveLayout(layout)
+  }, [layout])
 
   useEffect(() => {
     if (!toast) return
@@ -195,7 +224,7 @@ function App() {
   }
 
   return (
-    <div className={`app-shell${timerRunning ? ' is-running' : ''}`}>
+    <div className={`app-shell${timerRunning ? ' is-running' : ''}${layoutEditing ? ' is-layout-editing' : ''}`}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Cube Time home">
           <span className="brand-mark"><TimerIcon size={18} strokeWidth={2.2} /></span>
@@ -236,46 +265,70 @@ function App() {
             type="button"
             className="icon-button settings-trigger"
             onClick={() => setSettingsOpen(true)}
-            aria-label="Open Discord settings"
+            aria-label="Open settings"
           >
             <Settings2 size={18} />
           </button>
         </div>
       </header>
 
-      <main className="workspace">
+      <main className={`workspace${layoutEditing ? ' workspace--custom-layout' : ''}`}>
         <section className="practice-area">
-          <ScrambleDisplay
-            event={event}
-            scramble={scramble}
-            error={scrambleError}
-            onNewScramble={() => {
-              setScramble('')
-              setScrambleError('')
-              setRefreshScramble((value) => value + 1)
-            }}
-          />
+          <LayoutItem id="scramble" label="Scramble" box={layout.scramble} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'scramble', box)}>
+            <ScrambleDisplay
+              event={event}
+              scramble={scramble}
+              error={scrambleError}
+              onNewScramble={() => {
+                setScramble('')
+                setScrambleError('')
+                setRefreshScramble((value) => value + 1)
+              }}
+            />
+          </LayoutItem>
 
-          <StatsPanel ao5={currentAo5} ao12={currentAo12} personalBest={personalBest} />
+          <LayoutItem id="stats" label="Stats" box={layout.stats} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'stats', box)}>
+            <StatsPanel ao5={currentAo5} ao12={currentAo12} personalBest={personalBest} />
+          </LayoutItem>
 
-          <Timer onSolve={handleSolve} onRunningChange={setTimerRunning} disabled={settingsOpen} />
-
-          <div className="keyboard-hint">
-            <span className="keycap">SPACE</span>
-            <span>hold to get ready <span className="hint-divider">·</span> release to start</span>
-            <Zap size={13} className="hint-zap" />
-          </div>
+          <LayoutItem id="timer" label="Timer" box={layout.timer} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'timer', box)}>
+            <div className="timer-module">
+              <Timer onSolve={handleSolve} onRunningChange={setTimerRunning} disabled={settingsOpen || layoutEditing} />
+              <div className="keyboard-hint">
+                <span className="keycap">SPACE</span>
+                <span>hold to get ready <span className="hint-divider">·</span> release to start</span>
+                <Zap size={13} className="hint-zap" />
+              </div>
+            </div>
+          </LayoutItem>
         </section>
 
-        <aside className="session-panel">
-          <SolveList
-            solves={solves}
-            personalBest={personalBest}
-            onPenaltyChange={updatePenalty}
-            onDelete={deleteSolve}
-            onClear={clearSession}
-          />
-        </aside>
+        <LayoutItem id="solves" label="Solves" box={layout.solves} editing={layoutEditing} onChange={(box) => updateLayout(setLayout, 'solves', box)}>
+          <aside className="session-panel">
+            <SolveList
+              solves={solves}
+              personalBest={personalBest}
+              onPenaltyChange={updatePenalty}
+              onDelete={deleteSolve}
+              onClear={clearSession}
+            />
+          </aside>
+        </LayoutItem>
+
+        {layoutEditing && (
+          <div className="layout-editor-toolbar" role="toolbar" aria-label="Layout editor">
+            <div className="layout-toolbar-copy">
+              <LayoutDashboard size={16} />
+              <span><strong>Layout editor</strong><small>Drag panels to move · resize from the corner</small></span>
+            </div>
+            <button type="button" className="layout-toolbar-reset" onClick={() => setLayout(defaultLayout)}>
+              Reset layout
+            </button>
+            <button type="button" className="save-button" onClick={() => setLayoutEditing(false)}>
+              <Check size={14} /> Done
+            </button>
+          </div>
+        )}
       </main>
 
       <footer className="app-footer">
@@ -289,9 +342,17 @@ function App() {
       {settingsOpen && (
         <DiscordSettings
           preferences={preferences}
+          theme={theme}
+          accent={accent}
+          onThemeChange={setTheme}
+          onAccentChange={setAccent}
           onSave={(nextPreferences) => {
             setPreferences(nextPreferences)
             setSettingsOpen(false)
+          }}
+          onStartLayoutEditor={() => {
+            setSettingsOpen(false)
+            setLayoutEditing(true)
           }}
           onClose={() => setSettingsOpen(false)}
         />
@@ -300,6 +361,14 @@ function App() {
       {toast && <div className="toast-message" role="status">{toast}</div>}
     </div>
   )
+}
+
+function updateLayout(
+  setLayout: Dispatch<SetStateAction<Layout>>,
+  id: LayoutWidgetId,
+  box: LayoutBox,
+) {
+  setLayout((current) => ({ ...current, [id]: box }))
 }
 
 async function sendSolveToDiscord(

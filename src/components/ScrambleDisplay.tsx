@@ -17,11 +17,10 @@ const eventLabels: Record<EventId, string> = {
 }
 
 export function ScrambleDisplay({ event, scramble, error, onNewScramble }: ScrambleDisplayProps) {
-  const [previewKey, setPreviewKey] = useState('')
+  const [showImage, setShowImage] = useState(false)
   const [renderedImage, setRenderedImage] = useState<{ key: string; url: string } | null>(null)
   const [renderError, setRenderError] = useState<{ key: string; message: string } | null>(null)
   const imageKey = `${event}:${scramble}`
-  const showImage = previewKey === imageKey
   const imageUrl = renderedImage?.key === imageKey ? renderedImage.url : ''
   const imageError = renderError?.key === imageKey ? renderError.message : ''
 
@@ -66,7 +65,7 @@ export function ScrambleDisplay({ event, scramble, error, onNewScramble }: Scram
           <button
             className="new-scramble-button scramble-preview-toggle"
             type="button"
-            onClick={() => setPreviewKey((current) => current === imageKey ? '' : imageKey)}
+            onClick={() => setShowImage((visible) => !visible)}
             aria-expanded={showImage}
           >
             {showImage ? <EyeOff size={13} /> : <Eye size={13} />}

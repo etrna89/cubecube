@@ -1448,6 +1448,31 @@ button {
   display: none;
 }
 
+.is-running .workspace > .layout-item:not(.layout-item--timer) {
+  display: none;
+}
+
+.is-running .workspace--custom-layout .layout-item--timer {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0a0b0f;
+}
+
+.is-running .layout-item--timer .layout-item-content,
+.is-running .layout-item--timer .timer-module {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
 .is-running .workspace {
   width: 100%;
   display: flex;
@@ -1459,6 +1484,7 @@ button {
 }
 
 .is-running .timer-face {
+  min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
 }
@@ -1689,6 +1715,10 @@ html[data-theme="light"] .app-shell {
   background:
     radial-gradient(ellipse at 42% 45%, rgba(198, 202, 215, 0.17), transparent 49%),
     #f2f3f6;
+}
+
+html[data-theme="light"] .is-running .workspace--custom-layout .layout-item--timer {
+  background: #f2f3f6;
 }
 
 html[data-theme="light"] .topbar {

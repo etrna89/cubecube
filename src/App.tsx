@@ -104,7 +104,7 @@ function App() {
   const [refreshScramble, setRefreshScramble] = useState(0)
   const [preferences, setPreferences] = useState(readPreferences)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [timerRunning, setTimerRunning] = useState(false)
+  const [timerActive, setTimerActive] = useState(false)
   const [theme, setTheme] = useState<ThemeMode>(readTheme)
   const [accent, setAccent] = useState<AccentColor>(readAccent)
   const [initialLayout] = useState(readLayout)
@@ -234,7 +234,7 @@ function App() {
   }
 
   return (
-    <div className={`app-shell${timerRunning ? ' is-running' : ''}${layoutEditing ? ' is-layout-editing' : ''}`}>
+    <div className={`app-shell${timerActive ? ' is-running' : ''}${layoutEditing ? ' is-layout-editing' : ''}`}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Cube Time home">
           <span className="brand-mark"><TimerIcon size={18} strokeWidth={2.2} /></span>
@@ -303,7 +303,7 @@ function App() {
 
           <LayoutItem id="timer" label="Timer" box={layout.timer} editing={layoutEditing} positioned={layoutEditing || layoutCustomized} onChange={(box) => updateLayout(setLayout, setLayoutCustomized, 'timer', box)}>
             <div className="timer-module">
-              <Timer onSolve={handleSolve} onRunningChange={setTimerRunning} disabled={settingsOpen || layoutEditing} />
+              <Timer onSolve={handleSolve} onActiveChange={setTimerActive} disabled={settingsOpen || layoutEditing} />
               <div className="keyboard-hint">
                 <span className="keycap">SPACE</span>
                 <span>hold to get ready <span className="hint-divider">·</span> release to start</span>

@@ -6,32 +6,33 @@ type TimerPhase = 'idle' | 'holding' | 'ready' | 'running'
 
 interface TimerProps {
   onSolve: (timeMs: number) => void
-  onRunningChange: (running: boolean) => void
+  onActiveChange: (active: boolean) => void
   disabled: boolean
 }
 
-export function Timer({ onSolve, onRunningChange, disabled }: TimerProps) {
+export function Timer({ onSolve, onActiveChange, disabled }: TimerProps) {
   const [phase, setPhase] = useState<TimerPhase>('idle')
   const [elapsed, setElapsed] = useState(0)
   const phaseRef = useRef<TimerPhase>('idle')
   const holdTimeoutRef = useRef<number | undefined>(undefined)
   const startTimeRef = useRef(0)
   const onSolveRef = useRef(onSolve)
-  const onRunningChangeRef = useRef(onRunningChange)
+  const onActiveChangeRef = useRef(onActiveChange)
   const disabledRef = useRef(disabled)
 
   useEffect(() => {
     onSolveRef.current = onSolve
-    onRunningChangeRef.current = onRunningChange
+    onActiveChangeRef.current = onActiveChange
     disabledRef.current = disabled
-  }, [disabled, onRunningChange, onSolve])
+  }, [disabled, onActiveChange, onSolve])
 
   const transition = useCallback((nextPhase: TimerPhase) => {
-    const wasRunning = phaseRef.current === 'running'
+    const wasActive = phaseRef.current !== 'idle'
     phaseRef.current = nextPhase
     setPhase(nextPhase)
-    if (wasRunning !== (nextPhase === 'running')) {
-      onRunningChangeRef.current(nextPhase === 'running')
+    const isActive = nextPhase !== 'idle'
+    if (wasActive !== isActive) {
+      onActiveChangeRef.current(isActive)
     }
   }, [])
 
